@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
-    { "source": "/:path*", "destination": "https://manukthirty.pythonanywhere.com/:path*" }
+    { "source": "/(.*)", "destination": "https://manukthirty.pythonanywhere.com/$1" }
   ]
 }
