@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Pay{% endblock %}
+{% block content %}
+<div class="heading"><h1>{{ first.strftime('%B %Y') }}</h1><p class="amount">{{ total|money }}</p></div>
+<form class="inline"><label>Month <input type="month" name="month" value="{{ first.strftime('%Y-%m') }}" max="{{ today.strftime('%Y-%m') }}"></label><button class="plain">Show</button>
+<a href="{{ url_for('pay.month_csv', month=first.strftime('%Y-%m')) }}">Download for Excel</a></form>
+<table class="sheet">
+<thead><tr><th>Name</th><th class="num">Rate</th><th class="num">Normal</th><th class="num">At 1.5</th><th class="num">At 2</th><th class="num">Gross pay</th></tr></thead>
+<tbody>{% for r in rows %}<tr><th scope="row"><a href="{{ url_for('admin.person', user_id=r.person.id) }}">{{ r.person.name }}</a></th>
+<td class="num">{{ r.person.hourly_rate or 'Not set' }}</td><td class="num">{{ r.normal|hm }}</td><td class="num">{{ r.overtime|hm if r.overtime }}</td><td class="num">{{ r.double|hm if r.double }}</td>
+<td class="num"><strong>{{ r.gross|money if r.gross is not none }}</strong></td></tr>{% else %}<tr><td colspan="6">There are no employees.</td></tr>{% endfor %}</tbody></table>
+<p class="quiet">These amounts are gross pay. Before you pay, subtract PAYE, SHIF, NSSF and the housing levy, and add paid leave. The rate is 1.5 times for the hours after {{ week_hours }} hours in a week. The rate is double for public holidays and rest days.</p>
+{% endblock %}

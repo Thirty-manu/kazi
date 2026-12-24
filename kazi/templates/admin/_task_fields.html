@@ -1,0 +1,9 @@
+<label>Title <input name="title" required maxlength="120" value="{{ task.title if task }}"></label>
+<label>For
+  <select name="assigned_to" required>
+    <option value="">Select a person</option>
+    {% for p in people %}<option value="{{ p.id }}" {% if task and task.assigned_to == p.id %}selected{% endif %}>{{ p.name }}</option>{% endfor %}
+  </select></label>
+<label>Due <input type="date" name="due_on" value="{{ task.due_on or '' if task }}"></label>
+<label>Details <textarea name="details" rows="3" maxlength="2000">{{ task.details if task }}</textarea></label>
+<label class="check"><input type="checkbox" name="urgent" {% if task and task.urgent %}checked{% endif %}> Urgent</label>

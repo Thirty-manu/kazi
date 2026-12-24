@@ -1,0 +1,7 @@
+{% from "_bits.html" import token with context %}
+{% if not call %}<p>There is no roll call. You can start one from the Today page.</p>{% else %}
+<p class="tally"><span class="{{ 'red' if missing }}"><strong>{{ missing }}</strong> did not answer</span><span><strong>{{ people|length - missing }}</strong> safe</span></p>
+<table class="sheet"><thead><tr><th>Name</th><th>Phone</th><th>Safe at</th></tr></thead><tbody>
+{% for p in people %}<tr><th scope="row">{{ p.name }}</th><td>{% if p.phone %}<a href="tel:+{{ p.phone }}">+{{ p.phone }}</a>{% endif %}</td>
+<td>{% if p.safe_at %}<span class="stamp">{{ (p.safe_at|local).strftime('%H:%M') }}</span>{% elif not call.ended_at %}<form method="post" action="{{ url_for('team.someone_safe', user_id=p.id) }}">{{ token() }}<button class="plain">Mark safe</button></form>{% else %}<span class="red">No answer</span>{% endif %}</td></tr>{% endfor %}
+</tbody></table>{% endif %}

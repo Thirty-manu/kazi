@@ -1,0 +1,39 @@
+{% from "_bits.html" import strip, hours with context %}
+<p class="tally">
+  {% if is_today %}
+    <span><strong>{{ counts['in'] + counts['break'] }}</strong> at work now</span>
+    <span><strong>{{ counts['break'] }}</strong> on break</span>
+    <span class="{{ 'red' if counts.missing }}"><strong>{{ counts.missing }}</strong> not at work yet</span>
+    <span><strong>{{ counts.out }}</strong> left for today</span>
+    {% if counts.leave %}<span><strong>{{ counts.leave }}</strong> on leave</span>{% endif %}
+  {% else %}
+    <span><strong>{{ rows|length - counts.absent - counts.leave - counts.off }}</strong> came to work</span>
+    <span class="{{ 'red' if counts.absent }}"><strong>{{ counts.absent }}</strong> absent</span>
+  {% endif %}
+  <span class="{{ 'red' if late_count }}"><strong>{{ late_count }}</strong> late</span>
+</p>
+{% if rows %}
+<table class="sheet board">
+  <thead><tr><th>Name</th><th>In</th><th>Out</th><th class="wide">{{ hours(window) }}</th><th class="num">Worked</th>{% if is_today %}<th><span class="hidden">Action</span></th>{% endif %}</tr></thead>
+  <tbody>
+  {% for row in rows %}
+    {% set who = row.person %}
+    <tr class="{{ row.state }}">
+      <th scope="row"><a href="{{ url_for('admin.person', user_id=who.id) }}">{{ who.name }}</a>
+        <small class="{{ 'red' if row.state in ('missing', 'absent', 'forgotten') }}">{{ states[row.state] }}{% if row.state == 'forgotten' and row.since.date() != day %}, {{ row.since|day }}{% endif %}{% if row.task %}: {{ row.task }}{% endif %}</small></th>
+      <td class="stamp {{ 'red' if row.late }}">{{ row.arrived.strftime('%H:%M') if row.arrived }}</td>
+      <td class="stamp">{{ row.left.strftime('%H:%M') if row.left }}</td>
+      <td class="wide">{{ strip(window, row.bars, who.name ~ ', ' ~ states[row.state]) }}{% if row.edited %}<small>{{ row.edited }}</small>{% endif %}</td>
+      <td class="num">{{ row.worked|hm if row.arrived }}</td>
+      {% if is_today %}
+      <td class="act">
+        {% set way = 'out' if row.state in ('in', 'break', 'forgotten') else 'in' %}
+        <button class="plain" data-open="clock-dialog" data-action="{{ url_for('admin.clock_someone', user_id=who.id, action=way) }}"
+          data-title="Check {{ way }} {{ who.name }}" data-time="{{ '' if row.state == 'forgotten' else now_input }}">Check {{ way }}</button>
+      </td>
+      {% endif %}
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<p>There are no employees. <a href="{{ url_for('admin.people') }}">Add the first employee</a></p>{% endif %}

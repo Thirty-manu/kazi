@@ -1,0 +1,28 @@
+{% extends "base.html" %}{% from "_bits.html" import token with context %}
+{% block title %}{{ t('Leave') }}{% endblock %}
+{% block content %}
+<h1>{{ t('Leave') }}</h1>
+<p class="lead">{{ t('{n} annual leave days left this year', n=left) }}</p>
+<div class="split">
+  <div class="side">
+    {% if rows %}
+    <table class="sheet">
+      <thead><tr><th>Leave</th><th>Dates</th><th class="num">Days</th><th>Answer</th></tr></thead>
+      <tbody>{% for r in rows %}<tr><th scope="row">{{ r.name }}</th><td>{{ r.first|day }} to {{ r.last|day }}</td><td class="num">{{ r.days }}</td>
+        <td>{{ t({'pending': 'Waiting', 'approved': 'Approved', 'declined': 'Declined'}[r.status]) }}
+        {% if r.status == 'pending' %}<form method="post" action="{{ url_for('leave.cancel', leave_id=r.id) }}">{{ token() }}<button class="link">{{ t('Cancel request') }}</button></form>{% endif %}</td></tr>{% endfor %}</tbody>
+    </table>
+    {% else %}<p>You have no leave requests. To ask for leave, use the form.</p>{% endif %}
+    <h2>{{ t('Next public holidays') }}</h2>
+    <ul class="plainlist">{% for day, name in coming.items() %}<li><strong>{{ day|day }}</strong> {{ name }}</li>{% endfor %}</ul>
+  </div>
+  <form method="post" class="stack">{{ token() }}
+    <h2>{{ t('Ask for leave') }}</h2>
+    <label>Type <select name="kind">{% for code, (name, _) in kinds.items() %}<option value="{{ code }}">{{ name }}</option>{% endfor %}</select></label>
+    <label>First day <input type="date" name="first_day" required></label>
+    <label>Last day <input type="date" name="last_day" required></label>
+    <label>Note <input name="note" maxlength="200"><small>You can leave this empty. Do not write medical details.</small></label>
+    <button>{{ t('Send request') }}</button>
+  </form>
+</div>
+{% endblock %}

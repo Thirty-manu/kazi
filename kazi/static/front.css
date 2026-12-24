@@ -1,0 +1,59 @@
+/* The public page. style.css has the colours and the fonts. */
+.front { background: #fff; font-size: 1.125rem; }
+.front header {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 2rem;
+  padding: 1.25rem clamp(1.25rem, 5vw, 5rem); background: var(--paint);
+}
+.front header a { color: #fff; text-decoration: none; }
+.front header .brand { font-size: 2rem; padding: 0; }
+.front nav { display: flex; align-items: center; gap: 1.75rem; font-size: 1rem; }
+.front nav a:hover { text-decoration: underline; }
+.front nav .login { border: 2px solid #fff; border-radius: 8px; padding: .375rem 1rem; font-weight: 700; }
+
+.front main { display: block; max-width: none; padding: 0; }
+.front section { padding: clamp(3.5rem, 8vw, 7rem) clamp(1.25rem, 5vw, 5rem); }
+.front h2 { font-size: clamp(1.75rem, 3.4vw, 2.75rem); line-height: 1.1; margin-bottom: 1rem; text-wrap: balance; }
+.front p, .front dd { max-width: 58ch; }
+.front section p + p { margin-top: 1rem; }
+.front img { display: block; width: 100%; height: auto; border-radius: 10px; }
+
+/* the screenshot sits across the yellow line */
+.front .hero {
+  color: #fff; padding-block: clamp(2rem, 5vw, 4.5rem) 0;
+  background: linear-gradient(var(--paint) calc(100% - 13vw - 28px), var(--yellow) 0 calc(100% - 13vw), #fff 0);
+}
+.hero h1 { font-size: clamp(2.75rem, 7.2vw, 6.5rem); line-height: .98; max-width: 15ch; text-wrap: balance; }
+.hero p { margin: 1.5rem 0 2rem; font-size: 1.25rem; }
+.hero img { margin-top: clamp(2.5rem, 5vw, 4.5rem); border: 1px solid var(--rule); }
+
+.door-part, .pay-part { display: grid; gap: clamp(2rem, 5vw, 5rem); align-items: center; }
+.door-part { grid-template-columns: 3fr 2fr; }
+.door-part img { border: 1px solid var(--rule); }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(2.5rem, 6vw, 6rem); background: var(--ground); }
+.pair > div { display: grid; grid-template-rows: subgrid; grid-row: span 3; row-gap: 0; }
+.pair img { margin-top: 1.5rem; }
+.pay-part { background: var(--yellow); }
+.pay-part > div { display: grid; grid-template-columns: 1fr 1fr; gap: 0 clamp(2rem, 5vw, 5rem); }
+.pay-part h2 { grid-row: span 2; font-size: clamp(2rem, 4.6vw, 4rem); }
+
+.talk { display: grid; grid-template-columns: minmax(0, 23rem) 1fr; gap: clamp(2.5rem, 8vw, 8rem); align-items: center; }
+.talk img { border: 10px solid var(--ink); border-radius: 36px; }
+.talk h2:not(:first-child) { margin-top: 3rem; }
+.talk h2 { font-size: clamp(1.625rem, 2.6vw, 2.125rem); }
+
+.questions { background: var(--ground); display: grid; grid-template-columns: 1fr 2fr; gap: 2rem 5rem; }
+.questions dl { margin: 0; }
+.questions dt { font-size: 1.25rem; font-weight: 700; }
+.questions dd { margin: .375rem 0 2rem; }
+.front .last { background: var(--paint); color: #fff; border-top: 28px solid var(--yellow); }
+
+@media (max-width: 56rem) {
+  .door-part, .pair, .pay-part > div, .talk, .questions { grid-template-columns: minmax(0, 1fr); }
+  .talk img { max-width: 19rem; }
+}
+@media (max-width: 40rem) {
+  .front header .brand { display: block; }
+  /* a whole desktop screen is too small to read here, so show its left side */
+  .hero img, .pair img, .pay-part img { aspect-ratio: 1; object-fit: cover; object-position: left top; }
+  .front nav a:not(.login) { display: none; }
+}

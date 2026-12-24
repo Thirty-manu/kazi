@@ -1,0 +1,30 @@
+<!doctype html>
+{% from "_bits.html" import token with context %}
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Door | {{ company }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body class="door">
+<main>
+  <div class="doorside">
+    <h1 class="sign">{{ company }}</h1>
+    <p class="bigclock" data-walltime></p>
+    {% for kind, message in get_flashed_messages(with_categories=true) %}<p class="notice {{ kind }}" role="status">{{ message }}</p>{% endfor %}
+    <p class="lead">Karibu! Scan this code with the camera of your phone. You can also log in to {{ app_name }} and type the six digits.</p>
+    {% if stuck %}<p class="notice error">Phones cannot open this code, because this address works only on this computer. Read “Door” in the README file.</p>{% endif %}
+    {% if people %}
+    <form method="post" action="{{ url_for('door.use_pin', key=key) }}" class="inline" autocomplete="off">{{ token() }}
+      <label>If you have no phone, select your name <select name="user_id" required><option value=""></option>{% for p in people %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select></label>
+      <label>PIN <input type="password" name="pin" inputmode="numeric" maxlength="4" size="4" required autocomplete="off"></label>
+      <button>Check in or out</button>
+    </form>
+    {% endif %}
+  </div>
+  <div id="doorcode" data-refresh="{{ url_for('door.screen', key=key, part=1) }}" data-every="5000">{% include "_door_code.html" %}</div>
+</main>
+</body>
+</html>

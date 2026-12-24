@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% from "_bits.html" import token with context %}
+{% block title %}Account{% endblock %}{% block layout %}narrow{% endblock %}
+{% block content %}
+<h1>{{ user.name }}</h1>
+<form method="post" class="stack">{{ token() }}
+  <label>Language <select name="lang">{% for code, name in languages.items() %}<option value="{{ code }}" {% if code == user.lang %}selected{% endif %}>{{ name }}</option>{% endfor %}</select>
+    {% if user.role == 'admin' %}<small>The admin pages are in English only.</small>{% endif %}</label>
+  <label>Colours <select name="theme">{% for code, name in [('auto', 'The same as my phone or computer'), ('light', 'Light'), ('dark', 'Dark')] %}<option value="{{ code }}" {% if code == user.theme %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+  {% if user.role == 'employee' %}
+  <label>{{ 'Change PIN' if user.pin_hash else 'Set a PIN' }} <input type="password" name="pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off">
+    <small>Use four digits. You need the PIN for the door screen and for USSD. To keep your PIN as it is, do not type here.</small></label>
+  {% endif %}
+  <button>Save</button>
+</form>
+<p><a href="{{ url_for('auth.password') }}">Change password</a></p>
+<p><a href="{{ url_for('auth.privacy') }}">The data that {{ app_name }} keeps about you</a></p>
+{% if user.role == 'employee' %}<p><a href="{{ url_for('me.my_data') }}">Download my data</a></p>{% endif %}
+{% endblock %}

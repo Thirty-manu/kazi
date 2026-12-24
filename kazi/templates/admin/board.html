@@ -1,0 +1,57 @@
+{% extends "base.html" %}{% from "_bits.html" import token with context %}
+{% block title %}{{ 'Today' if is_today else day|day }}{% endblock %}
+{% block content %}
+{% if rollcall %}<p class="notice error">A roll call is in progress: {{ rollcall.reason }}. <a href="{{ url_for('team.rollcall') }}">See who is safe</a></p>{% endif %}
+<div class="heading">
+  <h1>{{ day|day }}</h1>
+  <p class="days">
+    <a href="{{ url_for('admin.board', day=yesterday) }}">Day before</a>
+    {% if not is_today %}<a href="{{ url_for('admin.board', day=tomorrow) }}">Day after</a><a href="{{ url_for('admin.board') }}">Today</a>{% endif %}
+  </p>
+  {% if is_today %}
+  <div class="buttons">
+    <a class="button plain" href="{{ whatsapp }}" target="_blank" rel="noreferrer">Share on WhatsApp</a>
+    <button class="plain" data-open="everyone-dialog">Check everyone out</button>
+    <button class="danger" data-open="rollcall-dialog">Start roll call</button>
+  </div>
+  {% endif %}
+</div>
+{% if holiday %}<p class="notice">{{ holiday }}. The pay for work today is double.</p>{% endif %}
+<div id="board" {% if is_today %}data-refresh="{{ url_for('admin.board', part=1) }}" data-every="20000"{% endif %}>{% include "admin/_board.html" %}</div>
+<p class="key quiet"><span class="k work"></span> At work <span class="k break"></span> Break <span class="k late"></span> Late</p>
+
+{% if notes or waiting %}
+<section class="headsup">
+  <h2>Points to check</h2>
+  <ul>
+    {% if waiting %}<li><a href="{{ url_for('leave.requests') }}">{{ waiting }} leave {{ 'request needs' if waiting == 1 else 'requests need' }} an answer</a></li>{% endif %}
+    {% for note in notes %}<li>{{ note }}</li>{% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<dialog id="clock-dialog" aria-labelledby="clock-title">
+  <form method="post" class="stack">{{ token() }}
+    <h2 id="clock-title"></h2>
+    <label>Time <input type="datetime-local" name="at" required max="{{ now_input }}"></label>
+    <label>Reason <input name="note" required maxlength="200" placeholder="Family emergency"><small>Kazi keeps the reason with the time.</small></label>
+    <div class="buttons"><button>Save</button><button type="button" class="plain" data-close>Cancel</button></div>
+  </form>
+</dialog>
+<dialog id="everyone-dialog" aria-labelledby="everyone-title">
+  <form method="post" class="stack" action="{{ url_for('admin.everyone_out') }}">{{ token() }}
+    <h2 id="everyone-title">Check everyone out</h2>
+    <p>This checks out all the people who are at work now. Use it when you close early.</p>
+    <label>Reason <input name="note" required maxlength="200" placeholder="Closing early"></label>
+    <div class="buttons"><button>Check everyone out</button><button type="button" class="plain" data-close>Cancel</button></div>
+  </form>
+</dialog>
+<dialog id="rollcall-dialog" aria-labelledby="rollcall-title">
+  <form method="post" class="stack" action="{{ url_for('team.rollcall') }}">{{ token() }}
+    <h2 id="rollcall-title">Start a roll call</h2>
+    <p>Kazi asks each person at work if they are safe. A person sees the question only when Kazi is open on their phone. You see who did not answer. Kazi does not send an SMS and does not call.</p>
+    <label>What is the problem? <input name="reason" required maxlength="200" placeholder="Fire alarm"></label>
+    <div class="buttons"><button class="danger">Start roll call</button><button type="button" class="plain" data-close>Cancel</button></div>
+  </form>
+</dialog>
+{% endblock %}

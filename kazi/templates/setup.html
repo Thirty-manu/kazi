@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% from "_bits.html" import token with context %}
+{% block title %}Set up{% endblock %}{% block layout %}narrow{% endblock %}
+{% block content %}
+<h1>Set up {{ app_name }}</h1>
+<p>This creates the first admin account. After that, you can add your employees.</p>
+<form method="post" class="stack">{{ token() }}
+  {% if online %}<label>Setup code <input name="setup_code" required autocomplete="off"><small>The online.sh script shows this code.</small></label>{% endif %}
+  <label>Company name <input name="company" value="{{ request.form.company }}" required maxlength="80"></label>
+  <label>Your name <input name="name" value="{{ request.form.name }}" required maxlength="80" autocomplete="name"></label>
+  <label>Email <input type="email" name="email" value="{{ request.form.email }}" required autocomplete="username"></label>
+  <label>Password <input type="password" name="password" required minlength="8" autocomplete="new-password"><small>Use 8 characters or more.</small></label>
+  {% if not online %}<label class="check"><input type="checkbox" name="sample" checked> Add seven sample employees, so that I can try each page. I can remove them later.</label>{% endif %}
+  <button>Create account</button>
+</form>
+{% endblock %}

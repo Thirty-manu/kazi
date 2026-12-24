@@ -1,0 +1,2 @@
+<img src="{{ url_for('door.picture', key=key) }}?{{ digits }}" alt="QR code for checking in" width="420" height="420">
+<p class="digits">{{ digits[:3] }} {{ digits[3:] }}</p>

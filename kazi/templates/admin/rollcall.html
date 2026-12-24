@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% from "_bits.html" import token with context %}
+{% block title %}Roll call{% endblock %}
+{% block content %}
+<div class="heading"><h1>{{ call.reason if call else 'Roll call' }}</h1>
+{% if call and not call.ended_at %}<form method="post" action="{{ url_for('team.end_rollcall') }}" data-confirm="End the roll call?{% if missing %} {{ missing }} people did not answer.{% endif %}">{{ token() }}<button class="danger">End roll call</button></form>{% endif %}</div>
+{% if call %}<p>Started {{ (call.started_at|local).strftime('%H:%M') }}{% if call.ended_at %}, ended {{ (call.ended_at|local).strftime('%H:%M') }}{% endif %} on {{ call.started_at|local|day }}.</p>{% endif %}
+<div {% if call and not call.ended_at %}data-refresh="{{ url_for('team.rollcall', part=1) }}" data-every="4000"{% endif %}>{% include "admin/_rollcall.html" %}</div>
+{% endblock %}

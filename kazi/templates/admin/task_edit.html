@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% from "_bits.html" import token with context %}
+{% block title %}Edit task{% endblock %}{% block layout %}narrow{% endblock %}
+{% block content %}
+<h1>Edit task</h1>
+<form method="post" class="stack">{{ token() }}
+  {% include "admin/_task_fields.html" %}
+  {% if task.status == 'done' %}<label class="check"><input type="checkbox" name="reopen"> Open this task again</label>{% endif %}
+  <button>Save task</button>
+</form>
+<form method="post" action="{{ url_for('admin.delete_task', task_id=task.id) }}" data-confirm="Delete this task and the time recorded on it?">{{ token() }}<button class="link red">Delete task</button></form>
+{% endblock %}

@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}{{ code }}{% endblock %}{% block layout %}narrow{% endblock %}
+{% block content %}
+<h1>{{ "You cannot open this page with your account" if code == 403 else "There is no page at this address" }}</h1>
+<p><a href="{{ url_for('auth.home') }}">Go to your home page</a></p>
+{% endblock %}

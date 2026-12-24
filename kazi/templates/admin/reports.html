@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<div class="heading"><h1>Reports</h1><p class="days"><a href="{{ url_for('admin.activity') }}">Activity log</a></p></div>
+<form class="inline">
+  <label>From <input type="date" name="from" value="{{ first }}" max="{{ today }}"></label>
+  <label>To <input type="date" name="to" value="{{ last }}" max="{{ today }}"></label>
+  <button class="plain">Show</button>
+  <a href="{{ url_for('admin.reports_csv', **{'from': first, 'to': last}) }}">Download for Excel</a>
+</form>
+<table class="sheet">
+  <thead><tr><th>Name</th><th class="wide">Hours worked</th><th class="num">Total</th><th class="num">Days</th><th class="num">Late</th><th class="num">No check-out</th><th class="num">Tasks finished</th></tr></thead>
+  <tbody>{% for r in rows %}<tr>
+    <th scope="row"><a href="{{ url_for('admin.person', user_id=r.person.id) }}">{{ r.person.name }}</a></th>
+    <td class="wide"><svg class="strip" viewBox="0 0 1000 24" preserveAspectRatio="none" aria-hidden="true"><rect class="work" x="0" y="4" height="16" width="{{ (r.worked / most * 1000)|round(1) }}"/></svg></td>
+    <td class="num"><strong>{{ r.worked|hm }}</strong></td><td class="num">{{ r.days }}</td>
+    <td class="num {{ 'red' if r.late }}">{{ r.late }}</td><td class="num {{ 'red' if r.forgotten }}">{{ r.forgotten }}</td><td class="num">{{ r.finished }}</td></tr>
+  {% else %}<tr><td colspan="7">There are no employees.</td></tr>{% endfor %}</tbody>
+</table>
+{% endblock %}

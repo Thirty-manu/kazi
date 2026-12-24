@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% from "_bits.html" import token with context %}
+{% block title %}{{ t('Log in') }}{% endblock %}{% block layout %}narrow door-in{% endblock %}
+{% block content %}
+<h1 class="sign">{{ company }}</h1>
+<p>{{ t('Log in to check in and to see your work for today.') }}</p>
+<form method="post" class="stack">{{ token() }}
+  <label>{{ t('Email') }} <input type="email" name="email" value="{{ request.form.email }}" required autofocus autocomplete="username"></label>
+  <label>{{ t('Password') }} <input type="password" name="password" required autocomplete="current-password"></label>
+  <button class="big">{{ t('Log in') }}</button>
+</form>
+<p class="quiet">{{ t('If you do not remember your password, ask your admin for a new one.') }}</p>
+<p class="days">{% for code, name in languages.items() %}<a href="{{ url_for('auth.language', code=code) }}" {% if code == lang %}aria-current="true"{% endif %}>{{ name }}</a>{% endfor %}<a href="{{ url_for('auth.privacy') }}">Privacy</a></p>
+{% endblock %}

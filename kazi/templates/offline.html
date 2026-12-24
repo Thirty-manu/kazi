@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en" data-theme="auto">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Offline | {{ app_name }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="{{ url_for('static', filename='offline.js') }}" defer></script>
+</head>
+<body>
+<main class="narrow">
+  <h1>There is no connection</h1>
+  <p id="offline-help">Select a button now. This phone keeps the time, and sends it when you open {{ app_name }} with a connection.</p>
+  <div class="buttons" id="offline-buttons">
+    <button class="big" data-punch="in">Check in</button>
+    <button class="big plain" data-punch="out">Check out</button>
+  </div>
+  <ul id="offline-list"></ul>
+  <p class="quiet">Your admin can see that the times came from an offline phone. If you must scan the door code at your workplace, use the door screen.</p>
+  <p><a href="/login">Try to connect again</a></p>
+</main>
+</body>
+</html>

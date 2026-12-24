@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% from "_bits.html" import token, timesheet with context %}
+{% block title %}{{ who.name }}{% endblock %}
+{% block content %}
+<h1>{{ who.name }}</h1>
+<p>{% if not who.active %}<span class="red">This account is switched off.</span> {% endif %}Last 30 days: {{ total.worked|hm }} over {{ total.days }} days, late {{ total.late }} {{ 'time' if total.late == 1 else 'times' }}.</p>
+<div class="split">
+  <div>{% if rows %}{{ timesheet(rows) }}{% else %}<p>There are no check-ins in the last 30 days.</p>{% endif %}</div>
+  <div class="side">
+    <form method="post" class="stack">{{ token() }}
+      <h2>Details</h2>
+      {% include "admin/_person_fields.html" %}
+      <button>Save details</button>
+    </form>
+    <form method="post" action="{{ url_for('admin.reset_password', user_id=who.id) }}" data-confirm="Give {{ who.name }} a new password? The old password will stop.">{{ token() }}<button class="link">Reset password</button></form>
+    <form method="post" action="{{ url_for('admin.switch_active', user_id=who.id) }}">{{ token() }}<button class="link {{ 'red' if who.active }}">{{ 'Switch account off' if who.active else 'Switch account on' }}</button></form>
+  </div>
+</div>
+{% endblock %}

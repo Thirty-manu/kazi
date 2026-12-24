@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% from "_bits.html" import token with context %}
+{% block title %}{{ t('Team') }}{% endblock %}
+{% block content %}
+<h1>{{ t('Shout-outs') }}</h1>
+<div class="split">
+  <div>
+  {% if shouts %}<ul class="shouts">{% for s in shouts %}
+    <li><p>{{ s.message }}</p><p class="quiet"><strong>{{ s.receiver }}</strong>, from {{ s.sender }}
+      {% if user.role == 'admin' or user.id in (s.from_id, s.to_id) %}<form method="post" action="{{ url_for('team.delete_shout', shout_id=s.id) }}" data-confirm="Delete this shout-out?">{{ token() }}<button class="link">Delete</button></form>{% endif %}</p></li>{% endfor %}</ul>
+  {% else %}<p>There are no shout-outs. Write the first one for a person who helped you this week.</p>{% endif %}
+  </div>
+  <div class="side">
+    <form method="post" class="stack">{{ token() }}
+      <h2>{{ t('Give a shout-out') }}</h2>
+      <label>Name <select name="to_id" required><option value="">Select a person</option>{% for p in people %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select></label>
+      <label>What did this person do? <textarea name="message" rows="3" maxlength="240" required></textarea></label>
+      <button>{{ t('Post shout-out') }}</button>
+    </form>
+    {% if gone %}<h2>{{ t('Away today') }}</h2><p>{{ gone|join(', ') }}</p>{% endif %}
+    {% if coming %}<h2>{{ t('Next public holidays') }}</h2><ul class="plainlist">{% for day, name in coming %}<li><strong>{{ day|day }}</strong> {{ name }}</li>{% endfor %}</ul>{% endif %}
+  </div>
+</div>
+{% endblock %}

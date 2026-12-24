@@ -1,0 +1,93 @@
+{% extends "base.html" %}{% from "_bits.html" import token, strip, hours, due with context %}
+{% block title %}{{ t('My day') }}{% endblock %}
+{% macro press(action, label, class='') %}
+<form method="post" action="{{ url_for('me.clock_action', action=action) }}">{{ token() }}<button class="{{ class }}">{{ t(label) }}</button></form>
+{% endmacro %}
+{% block content %}
+{% if rollcall %}
+<section class="alarm" role="alert">
+  <div><h2>{{ rollcall.reason }}</h2><p>{{ t('Are you safe?') }}</p></div>
+  <form method="post" action="{{ url_for('team.safe') }}">{{ token() }}<button class="big">{{ t("I am safe") }}</button></form>
+</section>
+{% endif %}
+<section class="punch">
+  <div>
+    <h1>{{ today|day }}</h1>
+    {% if state == 'forgotten' %}
+      <p class="lead red">You did not check out on {{ since|day }}.</p>
+      <p>You checked in at {{ since.strftime('%H:%M') }}. At what time did you leave?</p>
+      <form method="post" class="inline" action="{{ url_for('me.clock_action', action='forgot') }}">{{ token() }}
+        <label>I left at <input type="datetime-local" name="at" required
+          min="{{ since.strftime('%Y-%m-%dT%H:%M') }}" max="{{ now_input }}" value="{{ since.strftime('%Y-%m-%dT17:00') if since.hour < 17 }}"></label>
+        <button>Save time</button>
+      </form>
+    {% elif state == 'in' %}
+      <p class="lead">{{ t('At work since {time}', time=since.strftime('%H:%M')) }}{% if late %}, <span class="red">{{ t('{n} min late', n=late) }}</span>{% endif %}</p>
+    {% elif state == 'break' %}
+      <p class="lead">{{ t("You are on a break") }}</p>
+    {% elif shifts %}
+      <p class="lead">{{ t('Checked out at {time}', time=shifts[-1].end.strftime('%H:%M')) }}</p>
+    {% else %}
+      <p class="lead">{{ t('You start at {time}', time=user.starts_at) }}</p>
+    {% endif %}
+    {% if holiday %}<p>{{ t('Today is {name}. The pay for today is double.', name=holiday) }}</p>{% endif %}
+  </div>
+  {% if state != 'forgotten' %}
+  <p class="worked"><span data-clock="{{ worked|int }}" {% if state == 'in' %}data-running{% endif %}>{{ worked|hm }}</span> <small>{{ t('worked today') }}</small></p>
+  <div class="buttons">
+    {% if state == 'break' %}{{ press('resume', 'End break', 'big') }}{% elif state == 'in' %}{{ press('break', 'Take a break', 'plain big') }}{% endif %}
+    {% if need_door %}
+      <form method="post" class="doorcode" action="{{ url_for('door.type_code') }}">{{ token() }}
+        <p><strong>{{ t('Scan the code at the door') }}</strong> {{ t('or type the six digits from the door screen') }}</p>
+        <input name="code" inputmode="numeric" pattern="[0-9 ]{6,7}" maxlength="7" required aria-label="{{ t('or type the six digits from the door screen') }}" autocomplete="off">
+        <button>{{ t('Use code') }}</button>
+      </form>
+    {% elif state == 'out' %}{{ press('in', 'Check in again' if shifts else 'Check in', 'big go') }}
+    {% else %}{{ press('out', 'Check out', 'big plain' if state == 'break' else 'big') }}{% endif %}
+  </div>
+  {% endif %}
+  <div class="daystrip">{{ strip(window, bars, 'Your day so far') }}{{ hours(window) }}</div>
+</section>
+
+<div class="split">
+<section>
+  <h2>{{ t('My tasks') }}</h2>
+  {% if tasks %}
+  <ul class="tasks">
+  {% for task in tasks %}
+    <li class="{{ task.status }} {{ 'running' if task.running }}">
+      <div>
+        <h3>{{ task.title }}</h3>
+        <p class="quiet">{% if task.urgent and task.status != 'done' %}<span class="red">{{ t('Urgent.') }}</span> {% endif %}{{ due(task, today) }}</p>
+        {% if task.details %}<p class="details">{{ task.details }}</p>{% endif %}
+      </div>
+      <span class="stamp" data-clock="{{ task.seconds }}" {% if task.running %}data-running{% endif %}>{{ task.seconds|hm }}</span>
+      <div class="buttons">
+      {% if task.status == 'done' %}<span class="quiet">{{ t('Finished {time}', time=(task.finished_at|local).strftime('%H:%M')) }}</span>
+      {% else %}
+        {% set verb = 'pause' if task.running else 'start' %}
+        <form method="post" action="{{ url_for('me.task_action', task_id=task.id, action=verb) }}">{{ token() }}<button class="plain" {% if state != 'in' %}disabled{% endif %}>{{ t('Pause' if task.running else ('Continue' if task.seconds else 'Start')) }}</button></form>
+        <form method="post" action="{{ url_for('me.task_action', task_id=task.id, action='finish') }}">{{ token() }}<button class="plain">{{ t('Finish') }}</button></form>
+      {% endif %}
+      </div>
+    </li>
+  {% endfor %}
+  </ul>
+  {% if state != 'in' %}<p class="quiet">{{ t('End your break before you start a task.' if state == 'break' else 'Check in before you start a task.') }}</p>{% endif %}
+  {% else %}<p>{{ t('You have no tasks now. When your admin gives you a task, you see it here.') }}</p>{% endif %}
+</section>
+
+<aside class="side">
+  <p class="sticker {{ 'cold' if not streak }}">{% if streak %}{{ t('On time for {n} days in a row', n=streak) }}{% else %}{{ t('Arrive on time tomorrow to start a new count') }}{% endif %}</p>
+  <p>{{ t('This week you worked {hours} in {n} days.', hours=week.worked|hm, n=week.days) }} <a href="{{ url_for('me.history') }}">{{ t('See my hours') }}</a></p>
+  {% if vibe_open %}
+  <div class="vibe">
+    <h2>{{ t("How is your work today?") }}</h2>
+    <div class="buttons">{% for mood, label in [(4, 'Very good'), (3, 'Good'), (2, 'Not bad'), (1, 'I have stress')] %}
+      <form method="post" action="{{ url_for('team.vibe', mood=mood) }}">{{ token() }}<button class="plain">{{ t(label) }}</button></form>{% endfor %}</div>
+    <p class="quiet">{{ t('Your admin sees only the total for the week. Your name is not in it.') }}</p>
+  </div>
+  {% endif %}
+</aside>
+</div>
+{% endblock %}

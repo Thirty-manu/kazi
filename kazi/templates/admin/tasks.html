@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% from "_bits.html" import token, due with context %}
+{% block title %}Tasks{% endblock %}
+{% block content %}
+<div class="heading"><h1>Tasks</h1>
+  <p class="days"><a href="{{ url_for('admin.tasks') }}" {% if show == 'open' %}aria-current="page"{% endif %}>Open</a><a href="{{ url_for('admin.tasks', show='done') }}" {% if show == 'done' %}aria-current="page"{% endif %}>Finished</a></p>
+</div>
+<form method="post" class="quick" action="{{ url_for('admin.quick_task') }}">{{ token() }}
+  <label for="line">Quick task</label>
+  <input id="line" name="line" required maxlength="300" placeholder="Brian fix the printer by Friday urgent">
+  <button>Assign</button>
+</form>
+<div class="split">
+  <div>
+  {% if tasks %}
+  <table class="sheet">
+    <thead><tr><th>Task</th><th>For</th><th>{{ 'Finished' if show == 'done' else 'Due' }}</th><th class="num">Time spent</th></tr></thead>
+    <tbody>{% for task in tasks %}<tr>
+      <th scope="row"><a href="{{ url_for('admin.edit_task', task_id=task.id) }}">{{ task.title }}</a>
+        <small>{% if task.running %}In progress{% elif task.status == 'doing' %}Paused{% elif task.status == 'todo' %}Not started{% endif %}{% if task.urgent and task.status != 'done' %} <span class="red">Urgent</span>{% endif %}</small></th>
+      <td>{{ task.person }}{% set link = whatsapp(task) if show == 'open' %}{% if link %}<small><a href="{{ link }}" target="_blank" rel="noreferrer">Send on WhatsApp</a></small>{% endif %}</td>
+      <td>{{ (task.finished_at|local)|day if show == 'done' else due(task, today) }}</td>
+      <td class="num">{{ task.seconds|hm if task.seconds }}</td></tr>{% endfor %}</tbody>
+  </table>
+  {% else %}<p>{{ 'There are no finished tasks.' if show == 'done' else 'There are no open tasks. To assign a task, use the form.' }}</p>{% endif %}
+  </div>
+  <form method="post" class="stack side">{{ token() }}
+    <h2>Assign a task</h2>
+    {% set task = none %}{% include "admin/_task_fields.html" %}
+    <button>Assign task</button>
+  </form>
+</div>
+{% endblock %}

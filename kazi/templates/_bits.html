@@ -1,0 +1,44 @@
+{% macro token() %}<input type="hidden" name="csrf" value="{{ csrf() }}">{% endmacro %}
+
+{% macro strip(window, bars, label) %}
+<svg class="strip" viewBox="0 0 1000 24" preserveAspectRatio="none" role="img" aria-label="{{ label }}">
+  {% for hour in window.hours %}
+    <line class="hour" x1="{{ loop.index0 / loop.length * 1000 }}" x2="{{ loop.index0 / loop.length * 1000 }}" y1="0" y2="24"/>
+  {% endfor %}
+  {% for bar in bars %}
+    <rect class="{{ bar.kind }}" x="{{ bar.x }}" width="{{ bar.w }}" y="4" height="16"><title>{{ bar.label }}</title></rect>
+  {% endfor %}
+  {% if window.now is not none %}<line class="now" x1="{{ window.now }}" x2="{{ window.now }}" y1="0" y2="24"/>{% endif %}
+</svg>
+{% endmacro %}
+
+{% macro hours(window) %}
+<div class="hours" aria-hidden="true">{% for hour in window.hours %}<span>{{ '%02d' % hour }}</span>{% endfor %}</div>
+{% endmacro %}
+
+{% macro due(task, today) %}
+  {% if task.due_on %}
+    {% if task.status != 'done' and task.due_on < today.isoformat() %}<span class="red">Overdue since {{ task.due_on|day }}</span>
+    {% elif task.due_on == today.isoformat() %}Due today
+    {% else %}Due {{ task.due_on|day }}{% endif %}
+  {% endif %}
+{% endmacro %}
+
+{% macro timesheet(rows) %}
+<table class="sheet timesheet">
+  <thead><tr><th>Day</th><th>In</th><th>Out</th><th class="wide">Hours at work</th><th class="num">Break</th><th class="num">Worked</th></tr></thead>
+  <tbody>
+  {% for row in rows %}
+    <tr>
+      <th scope="row">{{ row.day|day }}</th>
+      <td class="stamp {{ 'red' if row.late }}">{{ row.shifts[0].start.strftime('%H:%M') }}</td>
+      <td class="stamp">{{ row.shifts[-1].end.strftime('%H:%M') if row.shifts[-1].end else ('Missing' if row.shifts[-1].forgotten else 'Still in') }}</td>
+      <td class="wide">{{ strip(row.window, row.bars, 'Hours for ' ~ row.day|day) }}
+        {% for s in row.shifts if s.edited %}<small>{{ s.notes }}</small>{% endfor %}</td>
+      <td class="num">{{ row.shifts|map(attribute='break_seconds')|sum|hm }}</td>
+      <td class="num"><strong>{{ row.worked|hm }}</strong></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endmacro %}

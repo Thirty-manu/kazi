@@ -1,0 +1,107 @@
+{% macro pic(name, alt, w, h, eager=False) %}<img src="{{ url_for('static', filename='front/' ~ name ~ '.webp') }}" alt="{{ alt }}" width="{{ w }}" height="{{ h }}"{% if not eager %} loading="lazy"{% endif %}>{% endmacro %}
+{% set about = 'Kazi is time and attendance software for businesses in Kenya. Employees check in with a door code, a PIN or USSD, and Kazi calculates hours, overtime and leave.' %}
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#3b1fd6">
+  <title>Time and Attendance Software for Kenya | {{ app_name }}</title>
+  <meta name="description" content="{{ about }}">
+  <link rel="canonical" href="{{ url_for('auth.home', _external=True) }}">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Time and attendance software for businesses in Kenya">
+  <meta property="og:description" content="{{ about }}">
+  <meta property="og:url" content="{{ url_for('auth.home', _external=True) }}">
+  <meta property="og:image" content="{{ url_for('static', filename='front/share.jpg', _external=True) }}">
+  <link rel="icon" href="{{ url_for('static', filename='icon.svg') }}">
+  <link rel="manifest" href="{{ url_for('manifest') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='front.css') }}">
+  <script type="application/ld+json">{{ {
+    '@context': 'https://schema.org', '@type': 'SoftwareApplication', 'name': app_name,
+    'applicationCategory': 'BusinessApplication', 'operatingSystem': 'Web', 'description': about,
+    'url': url_for('auth.home', _external=True), 'inLanguage': ['en', 'sw']}|tojson }}</script>
+</head>
+{% macro action() %}
+{% if contact %}<a class="button go big" href="https://wa.me/{{ contact }}?text=Hello%2C%20I%20want%20to%20see%20how%20Kazi%20works." rel="noreferrer">Ask for a demo on WhatsApp</a>{% else %}<a class="button go big" href="{{ url_for('auth.login') }}">Log in to {{ app_name }}</a>{% endif %}
+{% endmacro %}
+<body class="front">
+<header>
+  <a class="brand" href="/">{{ app_name }}</a>
+  <nav aria-label="Main"><a href="#check-in">Check-in</a><a href="#pay">Pay</a><a href="#questions">Questions</a><a class="login" href="{{ url_for('auth.login') }}">Log in</a></nav>
+</header>
+<main>
+  <section class="hero">
+    <div>
+      <h1>Know who is at work, and pay for the correct hours</h1>
+      <p>{{ app_name }} is time and attendance software for businesses in Kenya. Your employees check in when they arrive. You see the full day of each person on one screen.</p>
+      {{ action() }}
+    </div>
+    {{ pic('board', 'The Kazi attendance board. It shows the check-in time, breaks and hours of seven employees on one day.', 1280, 760, True) }}
+  </section>
+
+  <section class="door-part" id="check-in">
+    {{ pic('door', 'The door screen, with a large clock, a QR code and a box for a name and a PIN.', 1280, 760) }}
+    <div>
+      <h2>Employees check in at the door, not from home</h2>
+      <p>Put a tablet near your door. It shows a QR code that changes every 30 seconds, so a photo of the code does not help a person who is not there.</p>
+      <p>An employee scans the code with a phone. An employee without a smartphone selects a name on the tablet and types a PIN. You do not need a fingerprint machine, and you do not have to keep fingerprints or face scans.</p>
+    </div>
+  </section>
+
+  <section class="pair">
+    <div>
+      <h2>Give a task in one line</h2>
+      <p>Write “Brian fix the printer by Friday urgent”. {{ app_name }} finds the employee, the date and the priority. Brian sees the task on his page and starts a timer, so you know how much time the work used.</p>
+      {{ pic('tasks', 'The task page. A task for Dennis, with a date and a priority, came from one line of text.', 1000, 640) }}
+    </div>
+    <div>
+      <h2>Answer leave requests in one place</h2>
+      <p>Employees send their requests in {{ app_name }}, and you approve or decline them. The software knows the public holidays of Kenya and counts the leave days that each person has left.</p>
+      {{ pic('leave', 'The leave page. Two requests have an Approve button and a Decline button.', 1000, 640) }}
+    </div>
+  </section>
+
+  <section class="pay-part" id="pay">
+    <div>
+      <h2>Go from hours to gross pay without a calculator</h2>
+      <p>{{ app_name }} multiplies the hours of each employee by the hourly rate in shillings. It adds overtime at 1.5 times the rate, and work on public holidays and rest days at 2 times the rate.</p>
+      <p>Employees see the same amount on their own page, so there are fewer questions on pay day. You can download the month for Excel, then subtract PAYE, SHIF, NSSF and the housing levy.</p>
+    </div>
+    {{ pic('pay', 'The pay page for December 2026, with normal hours, overtime and gross pay in shillings for each employee.', 1280, 760) }}
+  </section>
+
+  <section class="talk">
+    {{ pic('phone', 'The employee page on a phone in Sheng, with a large Ingia job button.', 390, 800) }}
+    <div>
+      <h2>Your team can use English, Kiswahili or Sheng</h2>
+      <p>Each employee selects a language. The page then shows the day, the tasks and the hours in the words that your team uses at work.</p>
+      <h2>Work continues when the internet stops</h2>
+      <p>The phone can keep the check-in time and send it when the connection comes back. Employees in the field can use USSD on any phone, after you connect a short code from Africa’s Talking.</p>
+      <h2>In an emergency, find out who is safe</h2>
+      <p>Start a roll call when there is a fire or a different danger. {{ app_name }} asks the people who are at work if they are safe, and shows you the names of those who did not answer.</p>
+    </div>
+  </section>
+
+  <section class="questions" id="questions">
+    <h2>Questions from employers</h2>
+    <dl>
+      <dt>Do all my employees need a smartphone?</dt>
+      <dd>No. A person can use a PIN on the door screen. After you connect a short code, a person can also use USSD on a basic phone.</dd>
+      <dt>Does {{ app_name }} calculate PAYE and other deductions?</dt>
+      <dd>No. {{ app_name }} calculates gross pay. You or your accountant must calculate PAYE, SHIF, NSSF and the housing levy.</dd>
+      <dt>What data does {{ app_name }} keep about my employees?</dt>
+      <dd>It keeps names, contacts, hours, tasks, leave and pay rates. It does not keep fingerprints, face scans or locations. Employees can download their own data. <a href="{{ url_for('auth.privacy') }}">Read about privacy</a></dd>
+      <dt>What do I do if a person does not check out?</dt>
+      <dd>{{ app_name }} shows you the name and adds no hours for that day. The employee or the admin adds the correct time, and {{ app_name }} keeps a record of the change.</dd>
+    </dl>
+  </section>
+
+  <section class="last">
+    <h2>See your own team on the board</h2>
+    {{ action() }}
+  </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,8 @@
+<label>Name <input name="name" required maxlength="80" value="{{ who.name if who }}"></label>
+<label>Email <input type="email" name="email" required maxlength="120" value="{{ who.email if who }}"></label>
+<label>Job title <input name="job_title" maxlength="80" value="{{ who.job_title if who }}"></label>
+<label>Start time <input type="time" name="starts_at" required value="{{ who.starts_at if who else '08:00' }}"></label>
+<label>Phone <input type="tel" name="phone" maxlength="20" placeholder="0712 345 678" value="{{ '+' ~ who.phone if who and who.phone }}"><small>Kazi uses this number for WhatsApp, USSD and the pay list.</small></label>
+<label>Hourly rate in shillings <input type="number" name="hourly_rate" min="1" max="999999" value="{{ who.hourly_rate or '' if who }}"><small>If you leave this empty, Kazi does not calculate pay.</small></label>
+<fieldset><legend>Working days</legend>{% for d in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] %}<label class="check"><input type="checkbox" name="workdays" value="{{ loop.index }}" {% if loop.index|string in (who.workdays if who else '123456') %}checked{% endif %}> {{ d }}</label>{% endfor %}</fieldset>
+<label>Place of work <select name="works_at"><option value="site">At the workplace</option><option value="field" {% if who and who.works_at == 'field' %}selected{% endif %}>In the field or from home</option></select></label>

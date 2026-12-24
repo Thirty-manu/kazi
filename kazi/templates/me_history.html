@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% from "_bits.html" import timesheet with context %}
+{% block title %}{{ t('My hours') }}{% endblock %}
+{% block content %}
+<h1>{{ t('My hours') }}</h1>
+{% if earned.gross is not none %}
+<section class="earned">
+  <h2 class="amount">{{ earned.gross|money }}</h2>
+  <p>{{ t('Your pay for this month until today') }}. {{ t('This is the amount before tax and other deductions.') }}</p>
+  <p>{{ earned.normal|hm }} x {{ user.hourly_rate }}{% if earned.overtime %} + {{ earned.overtime|hm }} x 1.5{% endif %}{% if earned.double %} + {{ earned.double|hm }} x 2{% endif %}</p>
+</section>
+{% endif %}
+<p>{{ t('Last 30 days') }}: {{ total.worked|hm }}, {{ total.days }} {{ 'day' if total.days == 1 else 'days' }}, late {{ total.late }} {{ 'time' if total.late == 1 else 'times' }}.</p>
+{% if rows %}{{ timesheet(rows) }}{% else %}<p>You see your hours here after you check in for the first time.</p>{% endif %}
+{% endblock %}

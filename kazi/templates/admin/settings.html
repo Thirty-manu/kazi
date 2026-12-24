@@ -1,0 +1,42 @@
+{% extends "base.html" %}{% from "_bits.html" import token with context %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<h1>Settings</h1>
+<div class="split even">
+<form method="post" class="stack">{{ token() }}
+  <label>Company name <input name="company" value="{{ company }}" required maxlength="80"></label>
+  <label>Minutes after the start time before a person is late <input type="number" name="grace_minutes" value="{{ setting('grace_minutes') }}" min="0" max="120" required></label>
+  <label>Normal hours in a week <input type="number" name="week_hours" value="{{ setting('week_hours') }}" min="1" max="60" required><small>Overtime starts after these hours. The maximum in the general wages order is 52 hours. Your contracts can have a lower number.</small></label>
+  <label>Annual leave days <input type="number" name="annual_leave" value="{{ setting('annual_leave') }}" min="21" max="60" required></label>
+  <h2>Door</h2>
+  <label class="check"><input type="checkbox" name="door_on" {% if setting('door_on') == '1' %}checked{% endif %}> <span>People at the workplace must scan the door code to check in and check out. This does not apply to people who work in the field or at home.</span></label>
+  <p>Open this page on a tablet or a phone near the door: <a href="{{ door_link }}" target="_blank">Door screen</a></p>
+  <h2>USSD</h2>
+  <label class="check"><input type="checkbox" name="ussd_on" {% if setting('ussd_on') == '1' %}checked{% endif %}> <span>People who work in the field can check in from any phone, without internet.</span></label>
+  <label>USSD callback address <input value="{{ ussd_link }}" readonly><small>USSD needs a short code from Africa's Talking, and Kazi must be online. Do not share this address.</small></label>
+  <h2>Public page</h2>
+  <label>WhatsApp number for customers <input type="tel" name="contact_phone" maxlength="20" placeholder="0712 345 678" value="{{ '+' ~ setting('contact_phone') if setting('contact_phone') }}"><small>All visitors to the public page can see this number. If you leave it empty, the page has no WhatsApp button.</small></label>
+  <button>Save settings</button>
+</form>
+<div class="side">
+  {% if mood %}
+  <h2>How the team felt about work last week</h2>
+  <ul class="moods">{% for name, n, share in mood.parts %}<li><span>{{ name }}</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="work" width="{{ share }}" height="10"/></svg><span class="num">{{ share }}%</span></li>{% endfor %}</ul>
+  <p class="quiet">{{ mood.total }} answers, without names.</p>
+  {% endif %}
+  <h2>Public holidays</h2>
+  <ul class="plainlist">{% for day, name in coming.items() %}<li><strong>{{ day|day }}</strong> {{ name }}{% if day.isoformat() in added %} <form method="post" action="{{ url_for('admin.delete_holiday', day=day) }}">{{ token() }}<button class="link">Remove</button></form>{% endif %}</li>{% endfor %}</ul>
+  <p class="quiet">The moon controls the dates of Idd-ul-Fitr and Idd-ul-Adha. Add these dates after the Gazette notice, and add other special holidays in the same way.</p>
+  <form method="post" class="inline" action="{{ url_for('admin.add_holiday') }}">{{ token() }}
+    <label>Date <input type="date" name="day" required></label><label>Name <input name="name" required maxlength="80"></label><button class="plain">Add holiday</button></form>
+  <h2>More</h2>
+  <p><a href="{{ url_for('admin.activity') }}">Activity log</a></p>
+  <form method="post" action="{{ url_for('admin.new_links') }}" data-confirm="Make new door and USSD links? The old links will stop.">{{ token() }}<button class="link">Make new door and USSD links</button></form>
+  {% if samples %}
+  <h2>Sample employees</h2>
+  <p>{{ samples }} sample employees are on the team. If you remove them, Kazi also removes their hours and tasks.</p>
+  <form method="post" action="{{ url_for('admin.remove_samples') }}" data-confirm="Remove all the sample employees?">{{ token() }}<button class="danger">Remove sample employees</button></form>
+  {% endif %}
+</div>
+</div>
+{% endblock %}

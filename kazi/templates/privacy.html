@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Privacy{% endblock %}{% block layout %}narrow{% endblock %}
+{% block content %}
+<h1>The data that {{ app_name }} keeps about you</h1>
+<p>{{ company }} keeps your name, email address, phone number, job title and pay rate. It also keeps your check-in and check-out times, breaks, tasks, leave and shout-outs.</p>
+<h2>Data that {{ app_name }} does not collect</h2>
+<p>{{ app_name }} does not collect fingerprints, face scans or your location. It does not record your screen. The door code shows only that a person was at the door.</p>
+<h2>People who can see your data</h2>
+<p>Your admin can see your data, but not your password, your PIN or your answers about how work is. {{ app_name }} adds those answers to a total and does not keep your name with them. Other employees can see the shout-outs. They can also see that you are away, but not the reason.</p>
+<h2>Your rights</h2>
+<p>The Data Protection Act of Kenya gives you the right to get a copy of your data and to correct errors. You can download the copy from your account page. For other requests, speak to your admin.</p>
+<p><a href="{{ url_for('auth.home') }}">Go back</a></p>
+{% endblock %}

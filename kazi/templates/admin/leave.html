@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% from "_bits.html" import token with context %}
+{% block title %}Leave{% endblock %}
+{% macro answer(r, way, label, class) %}<form method="post" action="{{ url_for('leave.decide', leave_id=r.id, answer=way) }}">{{ token() }}<button class="{{ class }}">{{ label }}</button></form>{% endmacro %}
+{% block content %}
+<h1>Leave</h1>
+<h2>Waiting for an answer</h2>
+{% if waiting %}
+<table class="sheet"><thead><tr><th>Name</th><th>Leave</th><th>Dates</th><th class="num">Days</th><th class="num">Days left</th><th><span class="hidden">Answer</span></th></tr></thead>
+<tbody>{% for r in waiting %}<tr><th scope="row">{{ r.person.name }}</th><td>{{ r.name }}{% if r.note %}<small>{{ r.note }}</small>{% endif %}</td><td>{{ r.first|day }} to {{ r.last|day }}</td><td class="num">{{ r.days }}</td>
+<td class="num {{ 'red' if r.left is not none and r.days > r.left }}">{{ r.left if r.left is not none }}</td>
+<td><div class="buttons">{{ answer(r, 'approved', 'Approve', '') }}{{ answer(r, 'declined', 'Decline', 'plain') }}</div></td></tr>{% endfor %}</tbody></table>
+{% else %}<p>There are no requests that need an answer.</p>{% endif %}
+<h2>Answered</h2>
+{% if decided %}
+<table class="sheet"><thead><tr><th>Name</th><th>Leave</th><th>Dates</th><th class="num">Days</th><th>Answer</th></tr></thead>
+<tbody>{% for r in decided %}<tr><th scope="row">{{ r.person.name }}</th><td>{{ r.name }}</td><td>{{ r.first|day }} to {{ r.last|day }}</td><td class="num">{{ r.days }}</td>
+<td>{{ r.status|capitalize }} {{ answer(r, 'declined' if r.status == 'approved' else 'approved', 'Change to ' ~ ('declined' if r.status == 'approved' else 'approved'), 'link') }}</td></tr>{% endfor %}</tbody></table>
+{% else %}<p>After you answer a request, you see it here.</p>{% endif %}
+<p class="quiet">For annual leave, Kazi counts only the working days and does not count public holidays. For other types of leave, Kazi counts all the days.</p>
+{% endblock %}

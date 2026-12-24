@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% from "_bits.html" import token with context %}
+{% block title %}People{% endblock %}
+{% block content %}
+<h1>People</h1>
+<div class="split">
+  <div>
+  {% if people %}
+  <table class="sheet people">
+    <thead><tr><th>Name</th><th>Job</th><th>Email</th><th class="num">Starts</th></tr></thead>
+    <tbody>{% for p in people %}<tr class="{{ 'off' if not p.active }}">
+      <th scope="row"><a href="{{ url_for('admin.person', user_id=p.id) }}">{{ p.name }}</a>{% if not p.active %}<small>Switched off</small>{% endif %}</th>
+      <td>{{ p.job_title }}</td><td>{{ p.email }}</td><td class="num">{{ p.starts_at }}</td></tr>{% endfor %}</tbody>
+  </table>
+  {% else %}<p>There are no employees. To add the first employee, use the form.</p>{% endif %}
+  </div>
+  <form method="post" class="stack side">{{ token() }}
+    <h2>Add a person</h2>
+    {% include "admin/_person_fields.html" %}
+    <button>Add person</button>
+  </form>
+</div>
+{% endblock %}

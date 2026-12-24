@@ -1,0 +1,7 @@
+venv/
+instance/
+__pycache__/
+.pytest_cache/
+*.pyc
+kazi.log
+kazi.pid
