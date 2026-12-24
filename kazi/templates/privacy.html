@@ -7,7 +7,8 @@
 <p>{{ app_name }} does not collect fingerprints, face scans or your location. It does not record your screen. The door code shows only that a person was at the door.</p>
 <h2>People who can see your data</h2>
 <p>Your admin can see your data, but not your password, your PIN or your answers about how work is. {{ app_name }} adds those answers to a total and does not keep your name with them. Other employees can see the shout-outs. They can also see that you are away, but not the reason.</p>
-<h2>Your rights</h2>
-<p>The Data Protection Act of Kenya gives you the right to get a copy of your data and to correct errors. You can download the copy from your account page. For other requests, speak to your admin.</p>
+{% if online %}<p>Each business has a separate database, and other businesses cannot see it. The operator of this website maintains the server and can get access to the databases.</p>
+{% endif %}<h2>Your rights</h2>
+<p>The Data Protection Act of Kenya gives you the right to get a copy of your data and to correct errors. You can download the copy from your account page. For other requests, speak to your admin. An admin can delete the business and all its records from Settings.</p>
 <p><a href="{{ url_for('auth.home') }}">Go back</a></p>
 {% endblock %}

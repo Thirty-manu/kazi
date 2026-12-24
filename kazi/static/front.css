@@ -57,3 +57,6 @@
   .hero img, .pair img, .pay-part img { aspect-ratio: 1; object-fit: cover; object-position: left top; }
   .front nav a:not(.login) { display: none; }
 }
+
+.actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+.front .button.ghost { background: none; border-color: #fff; color: #fff; }

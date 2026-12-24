@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   <script src="{{ url_for('static', filename='app.js') }}" defer></script>
 </head>
-<body {% if user and user.role == 'employee' %}class="employee" data-user="{{ user.id }}" data-csrf="{{ csrf() }}"{% endif %}>
+<body {% if user and user.role == 'employee' %}class="employee" data-user="{{ g.company }}-{{ user.id }}" data-csrf="{{ csrf() }}"{% endif %}>
 {% if user %}
 <header class="top">
   <a class="brand" href="{{ url_for('auth.home') }}">{{ company }}</a>

@@ -14,8 +14,8 @@
   <h2>USSD</h2>
   <label class="check"><input type="checkbox" name="ussd_on" {% if setting('ussd_on') == '1' %}checked{% endif %}> <span>People who work in the field can check in from any phone, without internet.</span></label>
   <label>USSD callback address <input value="{{ ussd_link }}" readonly><small>USSD needs a short code from Africa's Talking, and Kazi must be online. Do not share this address.</small></label>
-  <h2>Public page</h2>
-  <label>WhatsApp number for customers <input type="tel" name="contact_phone" maxlength="20" placeholder="0712 345 678" value="{{ '+' ~ setting('contact_phone') if setting('contact_phone') }}"><small>All visitors to the public page can see this number. If you leave it empty, the page has no WhatsApp button.</small></label>
+  {% if owner %}<h2>Public page</h2>
+  <label>WhatsApp number for customers <input type="tel" name="contact_phone" maxlength="20" placeholder="0712 345 678" value="{{ '+' ~ setting('contact_phone') if setting('contact_phone') }}"><small>All visitors to the public page can see this number. If you leave it empty, the page has no WhatsApp button.</small></label>{% endif %}
   <button>Save settings</button>
 </form>
 <div class="side">
@@ -36,6 +36,12 @@
   <h2>Sample employees</h2>
   <p>{{ samples }} sample employees are on the team. If you remove them, Kazi also removes their hours and tasks.</p>
   <form method="post" action="{{ url_for('admin.remove_samples') }}" data-confirm="Remove all the sample employees?">{{ token() }}<button class="danger">Remove sample employees</button></form>
+  {% endif %}
+  {% if not owner %}
+  <h2>Delete this business</h2>
+  <p>This deletes your account, your employees and all their records. You cannot undo it. Download your reports before you continue.</p>
+  <form method="post" class="inline" action="{{ url_for('admin.delete_business') }}" data-confirm="Delete this business and all its records?">{{ token() }}
+    <label>Your password <input type="password" name="password" required autocomplete="current-password"></label><button class="danger">Delete business</button></form>
   {% endif %}
 </div>
 </div>

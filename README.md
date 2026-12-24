@@ -30,6 +30,7 @@ account. If port 5050 is taken: `KAZI_PORT=5060 bash kazi.sh start`
 | `kazi/quick.py` | Reads one-line tasks |
 | `kazi/templates/front.html` | The public page. `kazi/static/front.css` has its layout |
 | `kazi/words.py` | Kiswahili and Sheng. Edit these to suit your team |
+| `kazi/companies.py` | One database per business |
 | `kazi/auth.py` | Login, first setup, passwords |
 | `kazi/strip.py` | The day strip drawing |
 | `kazi/clock.py` | Time zones |
@@ -59,6 +60,13 @@ On PythonAnywhere:
     bash online.sh address https://kazi.vercel.app    the address people use
     bash online.sh update                             get the newest code
     bash online.sh backup                             copy the data to ~/backups
+    bash online.sh companies                          who has registered
+    bash online.sh reset someone@example.com          new password for a locked-out admin
+    bash online.sh signup off                         stop new businesses registering
+
+Online, anyone can register a business. Each one gets its own database file in
+`instance/kazi-companies`, and `kazi/companies.py` keeps the list of who belongs
+where. An email can belong to one business only.
 
 ## USSD
 

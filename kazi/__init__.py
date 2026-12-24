@@ -5,7 +5,7 @@ from pathlib import Path
 
 from flask import Flask, Response, g, jsonify, render_template, request, session, url_for
 
-from . import admin, auth, clock, db, door, leave, me, pay, team, words
+from . import admin, auth, clock, companies, db, door, leave, me, pay, team, words
 
 NAME = "Kazi"
 
@@ -61,7 +61,11 @@ def create_app(**config):
         if address:
             app.wsgi_app = PublicAddress(app.wsgi_app, address)
 
-    db.prepare(app)
+    db.prepare(app, app.config["DATABASE"])
+    if app.config["ONLINE"]:
+        with app.app_context():
+            companies.prepare(db.setting("company"), [
+                r["email"] for r in db.all_rows("SELECT email FROM users WHERE is_sample = 0")])
     app.teardown_appcontext(db.close_db)
     for part in (auth, me, admin, leave, pay, door, team):
         app.register_blueprint(part.bp)
@@ -83,8 +87,8 @@ def create_app(**config):
         user = g.get("user")
         lang = user["lang"] if user else session.get("lang", "en")
         return {"t": words.speaker(lang), "lang": lang, "languages": words.LANGUAGES,
-                "app_name": NAME, "company": db.setting("company"), "user": user,
-                "csrf": auth.csrf_token, "online": app.config["ONLINE"], "today": clock.today(),
+                "app_name": NAME, "company": db.setting("company") if g.get("company") else NAME, "user": user,
+                "csrf": auth.csrf_token, "online": app.config["ONLINE"], "signup_open": auth.signup_open(), "today": clock.today(),
                 "now_input": clock.local(clock.now()).strftime("%Y-%m-%dT%H:%M")}
 
     @app.after_request

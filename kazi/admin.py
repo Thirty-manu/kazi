@@ -5,14 +5,14 @@ import sqlite3
 from datetime import time, timedelta
 from urllib.parse import quote
 
-from flask import (Blueprint, Response, abort, flash, g, redirect,
-                   render_template, request, url_for)
-from werkzeug.security import generate_password_hash
+from flask import (Blueprint, Response, abort, current_app, flash, g, redirect,
+                   render_template, request, session, url_for)
+from werkzeug.security import check_password_hash, generate_password_hash
 
-from . import attendance, clock, headsup, holidays, leave, quick, team
+from . import attendance, clock, companies, headsup, holidays, leave, quick, team
 from .attendance import Problem
 from .auth import add_user, needs
-from .db import all_rows, get_db, log, one, run, save_setting, secret_setting, setting
+from .db import all_rows, get_db, log, one, run, save_setting, secret_setting, setting, use
 from .door import tidy_phone
 from .me import TASKS_WITH_TIME, timesheet
 from .shared import employees, plain
@@ -253,6 +253,10 @@ def delete_task(task_id):
     return redirect(url_for("admin.tasks"))
 
 
+def is_online():
+    return current_app.config["ONLINE"]
+
+
 def person_form(user_id=0):
     name = request.form.get("name", "").strip()
     email = request.form.get("email", "").strip()
@@ -286,6 +290,10 @@ def people():
     if request.method == "POST":
         try:
             form = person_form()
+            if is_online():
+                if len(employees()) >= companies.MOST_PEOPLE:
+                    raise Problem(f"During the trial, a business can have {companies.MOST_PEOPLE} employees.")
+                companies.claim(form["email"], g.company)
             password = secrets.token_urlsafe(8)
             user_id = add_user(password=password, role="employee", must_change_password=1, **form)
             log(g.user["id"], user_id, "added to the team")
@@ -307,6 +315,12 @@ def person(user_id):
     if request.method == "POST":
         try:
             form = person_form(user_id)
+            if is_online() and form["email"].lower() != who["email"].lower():
+                if one("SELECT 1 FROM users WHERE email = ?", form["email"]):
+                    raise Problem("A different person has this email address.")
+                companies.claim(form["email"], g.company)
+                companies.release(who["email"], g.company)
+                run("UPDATE users SET is_sample = 0 WHERE id = ?", user_id)
             run(f"UPDATE users SET {', '.join(f'{column} = ?' for column in form)} WHERE id = ?",
                 *form.values(), user_id)
             get_db().commit()
@@ -327,6 +341,9 @@ def person(user_id):
 @needs("admin")
 def reset_password(user_id):
     who = find_employee(user_id)
+    if is_online() and who["is_sample"]:
+        flash("This is a sample employee. Write a real email address and save it before you make a password.", "error")
+        return redirect(url_for("admin.person", user_id=user_id))
     password = secrets.token_urlsafe(8)
     run("""UPDATE users SET password_hash = ?, must_change_password = 1,
            session_no = session_no + 1 WHERE id = ?""", generate_password_hash(password), user_id)
@@ -418,7 +435,8 @@ def settings():
             flash("One of the numbers is too low or too high. The law gives a minimum of 21 days of annual leave.", "error")
         else:
             save_setting("company", company)
-            save_setting("contact_phone", tidy_phone(contact) or "")
+            if g.company == companies.FIRST:
+                save_setting("contact_phone", tidy_phone(contact) or "")
             for name, value in given.items():
                 save_setting(name, value)
             for name in ("door_on", "ussd_on"):
@@ -429,7 +447,7 @@ def settings():
     samples = one("SELECT COUNT(*) AS n FROM users WHERE is_sample = 1")["n"]
     today = clock.today()
     return render_template(
-        "admin/settings.html", setting=setting, samples=samples,
+        "admin/settings.html", setting=setting, samples=samples, owner=g.company == companies.FIRST,
         door_link=url_for("door.screen", key=secret_setting("door_link"), _external=True),
         ussd_link=url_for("door.ussd", key=secret_setting("ussd_link"), _external=True),
         coming=holidays.between(today, today + timedelta(days=365)),
@@ -478,3 +496,19 @@ def remove_samples():
     get_db().commit()
     flash("The sample employees are removed, together with their hours and tasks.")
     return redirect(url_for("admin.people"))
+
+
+@bp.post("/settings/delete-business")
+@needs("admin")
+def delete_business():
+    if g.company == companies.FIRST:
+        abort(403)
+    if not check_password_hash(g.user["password_hash"], request.form.get("password", "")):
+        flash("The password is not correct. Your business is not deleted.", "error")
+        return redirect(url_for("admin.settings"))
+    company = g.company
+    use(None)
+    companies.remove(company)
+    session.clear()
+    flash("Your business and all its data are deleted.")
+    return redirect(url_for("auth.login"))

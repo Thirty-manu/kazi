@@ -3,7 +3,7 @@ import sqlite3
 
 from flask import current_app, g
 
-from . import clock
+from . import clock, companies
 
 DEFAULTS = {
     "company": "My company",
@@ -40,9 +40,25 @@ def connect(path):
     return con
 
 
+prepared = set()
+
+
+def use(company):
+    """Point the rest of this request at one business, or at none."""
+    close_db()
+    g.company = company
+
+
 def get_db():
     if "db" not in g:
-        g.db = connect(current_app.config["DATABASE"])
+        company = g.get("company", companies.FIRST)
+        if company is None:
+            raise RuntimeError("No business has been chosen for this request")
+        path = str(companies.path(company))
+        if path not in prepared:
+            prepare(current_app, path)
+            prepared.add(path)
+        g.db = connect(path)
     return g.db
 
 
@@ -52,8 +68,8 @@ def close_db(_error=None):
         con.close()
 
 
-def prepare(app):
-    con = connect(app.config["DATABASE"])
+def prepare(app, path):
+    con = connect(path)
     # WAL needs a local disk, and online hosts often use a shared one
     con.execute(f"PRAGMA journal_mode = {'DELETE' if app.config['ONLINE'] else 'WAL'}")
     with app.open_resource("schema.sql", "r") as f:
@@ -90,6 +106,9 @@ def secret_setting(name):
     if row:
         return row["value"]
     value = secrets.token_urlsafe(18)
+    if current_app.config["ONLINE"] and name.endswith("_link"):
+        # these are opened without logging in, so they say which business they're for
+        value = f"{g.company}.{value}"
     save_setting(name, value)
     get_db().commit()
     return value

@@ -60,15 +60,37 @@ PY
 
   backup)
     mkdir -p "$HOME/backups"
-    copy="$HOME/backups/kazi-$(date +%Y-%m-%d-%H%M).db"
+    copy="$HOME/backups/kazi-$(date +%Y-%m-%d-%H%M).tar.gz"
     venv/bin/python - "$copy" <<'PY'
 import sqlite3
 import sys
+import tarfile
+import tempfile
+from pathlib import Path
 
-old, new = sqlite3.connect("instance/kazi.db"), sqlite3.connect(sys.argv[1])
-old.backup(new)
+with tempfile.TemporaryDirectory() as folder, tarfile.open(sys.argv[1], "w:gz") as tar:
+    for path in sorted(Path("instance").rglob("*.db")):
+        copy = Path(folder, path.name)
+        old, new = sqlite3.connect(path), sqlite3.connect(copy)
+        old.backup(new)
+        old.close()
+        new.close()
+        tar.add(copy, path)
 PY
     chmod 600 "$copy"; echo "Saved $copy" ;;
 
-  *) echo "Use: bash online.sh vercel, setup, finish, address, update or backup" ;;
+  companies)
+    KAZI_ONLINE=1 venv/bin/python -m kazi.tools companies ;;
+
+  reset)
+    KAZI_ONLINE=1 venv/bin/python -m kazi.tools reset "$2" ;;
+
+  signup)
+    case "$2" in
+      off) touch instance/signup_off; echo "New businesses can't register now." ;;
+      on) rm -f instance/signup_off; echo "New businesses can register." ;;
+      *) echo "Use: bash online.sh signup on, or signup off" ;;
+    esac ;;
+
+  *) echo "Use: bash online.sh vercel, setup, finish, address, update, backup, companies, reset or signup" ;;
 esac

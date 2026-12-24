@@ -1,12 +1,14 @@
 import secrets
+import sqlite3
 from functools import wraps
+from pathlib import Path
 
 from flask import (Blueprint, abort, current_app, flash, g, redirect, render_template,
                    request, session, url_for)
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from . import clock, limit, sample, words
-from .db import get_db, log, one, run, save_setting, setting
+from . import clock, companies, limit, sample, words
+from .db import get_db, log, one, run, save_setting, setting, use
 
 bp = Blueprint("auth", __name__)
 
@@ -17,12 +19,20 @@ NOBODY = generate_password_hash(secrets.token_hex())
 
 @bp.before_app_request
 def load_user():
+    online = current_app.config["ONLINE"]
     g.user = None
+    g.company = None if online else companies.FIRST
     if request.endpoint == "static":
         return None
-    if session.get("user_id"):
+    if online and session.get("user_id"):
+        company = session.get("company", companies.FIRST)
+        if companies.exists(company):
+            use(company)
+    if g.company and session.get("user_id"):
         g.user = one("SELECT * FROM users WHERE id = ? AND active = 1 AND session_no = ?",
                      session["user_id"], session.get("session_no"))
+        if online and g.user is None:
+            use(None)
     # the phone company can't send our token, its link has a secret in it instead
     if request.method == "POST" and request.endpoint != "door.ussd":
         sent = request.form.get("csrf", "")
@@ -53,11 +63,26 @@ def needs(*roles):
     return wrap
 
 
+def signup_open():
+    app = current_app
+    return app.config["ONLINE"] and not Path(app.instance_path, "signup_off").exists()
+
+
+def first_time():
+    """True until the owner of this Kazi has made the first account."""
+    if g.company:
+        return not one("SELECT 1 FROM users")
+    use(companies.FIRST)
+    empty = not one("SELECT 1 FROM users")
+    use(None)
+    return empty
+
+
 def sign_in(user):
-    door_pass = session.get("door_until")
+    kept = {name: session[name] for name in ("door_until", "door_company") if name in session}
     session.clear()
-    if door_pass:
-        session["door_until"] = door_pass
+    session.update(kept)
+    session["company"] = g.company
     session["user_id"] = user["id"]
     session["session_no"] = user["session_no"]
     session.permanent = True
@@ -73,16 +98,18 @@ def add_user(name, email, password, role, **extra):
 @bp.get("/")
 def home():
     if g.user is None:
-        if not one("SELECT 1 FROM users"):
+        if first_time():
             return redirect(url_for("auth.setup"))
+        use(companies.FIRST)
         return render_template("front.html", contact=setting("contact_phone"))
     return redirect(url_for("admin.board" if g.user["role"] == "admin" else "me.day"))
 
 
 @bp.route("/setup", methods=["GET", "POST"])
 def setup():
-    if one("SELECT 1 FROM users"):
+    if not first_time():
         return redirect(url_for("auth.home"))
+    use(companies.FIRST)
     if request.method == "POST":
         form = {k: request.form.get(k, "").strip() for k in ("company", "name", "email")}
         password = request.form.get("password", "")
@@ -104,14 +131,61 @@ def setup():
             if request.form.get("sample") and not online:
                 sample.fill(user_id)
             get_db().commit()
+            if online:
+                companies.claim(form["email"], companies.FIRST)
             sign_in(one("SELECT * FROM users WHERE id = ?", user_id))
             return redirect(url_for("auth.home"))
     return render_template("setup.html")
 
 
+@bp.route("/signup", methods=["GET", "POST"])
+def signup():
+    if not signup_open() or first_time():
+        return redirect(url_for("auth.login"))
+    if g.user:
+        return redirect(url_for("auth.home"))
+    if request.method == "POST":
+        form = {k: request.form.get(k, "").strip()[:120] for k in ("company", "name", "email")}
+        password = request.form.get("password", "")
+        key = ("signup", limit.visitor())
+        if request.form.get("website"):  # people can't see this box, only robots fill it in
+            return redirect(url_for("auth.home"))
+        if not all(form.values()) or "@" not in form["email"]:
+            flash("Write a correct answer in each box.", "error")
+        elif len(password) < MIN_PASSWORD:
+            flash(f"For the password, use {MIN_PASSWORD} characters or more.", "error")
+        elif limit.reached(key):
+            flash("There are too many new accounts from your network. Wait five minutes, then try again.", "error")
+        else:
+            try:
+                company = companies.add(form["company"], form["email"])
+            except sqlite3.IntegrityError:
+                flash("This email address has an account. Log in, or use a different email address.", "error")
+                return render_template("signup.html")
+            except companies.Full:
+                flash("Kazi cannot accept more accounts now. Try again later.", "error")
+                return render_template("signup.html")
+            limit.miss(key)
+            try:
+                use(company)
+                save_setting("company", form["company"])
+                user_id = add_user(form["name"], form["email"], password, "admin")
+                if request.form.get("sample"):
+                    sample.fill(user_id, locked=True)
+                get_db().commit()
+            except Exception:
+                use(None)
+                companies.remove(company)
+                raise
+            sign_in(one("SELECT * FROM users WHERE id = ?", user_id))
+            flash("Your account is ready. To add your employees, open People.")
+            return redirect(url_for("auth.home"))
+    return render_template("signup.html")
+
+
 @bp.route("/login", methods=["GET", "POST"])
 def login():
-    if not one("SELECT 1 FROM users"):
+    if first_time():
         return redirect(url_for("auth.setup"))
     if g.user:
         return redirect(url_for("auth.home"))
@@ -123,7 +197,9 @@ def login():
         if limit.reached(key) or limit.reached(account, 30):
             flash("The password was wrong too many times. Wait five minutes, then try again.", "error")
             return render_template("login.html"), 429
-        user = one("SELECT * FROM users WHERE email = ? AND active = 1", email)
+        if current_app.config["ONLINE"]:
+            use(companies.of(email))
+        user = one("SELECT * FROM users WHERE email = ? AND active = 1", email) if g.company else None
         right = check_password_hash(user["password_hash"] if user else NOBODY, request.form.get("password", ""))
         if user and right:
             limit.clear(key)
@@ -132,6 +208,8 @@ def login():
             return redirect(url_for("auth.home"))
         limit.miss(key)
         limit.miss(account)
+        if current_app.config["ONLINE"]:
+            use(None)  # don't show whose account it is
         flash("The email or the password is not correct.", "error")
     return render_template("login.html")
 

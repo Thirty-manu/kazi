@@ -9,5 +9,6 @@
   <button class="big">{{ t('Log in') }}</button>
 </form>
 <p class="quiet">{{ t('If you do not remember your password, ask your admin for a new one.') }}</p>
+{% if signup_open %}<p>If your business is new to {{ app_name }}, <a href="{{ url_for('auth.signup') }}">create an account</a>.</p>{% endif %}
 <p class="days">{% for code, name in languages.items() %}<a href="{{ url_for('auth.language', code=code) }}" {% if code == lang %}aria-current="true"{% endif %}>{{ name }}</a>{% endfor %}<a href="{{ url_for('auth.privacy') }}">Privacy</a></p>
 {% endblock %}

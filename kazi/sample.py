@@ -1,5 +1,6 @@
 """Made-up people so a new install has something to look at."""
 import random
+import secrets
 from datetime import datetime, time, timedelta
 
 from werkzeug.security import generate_password_hash
@@ -34,12 +35,13 @@ TASKS = [
 ]
 
 
-def fill(admin_id):
+def fill(admin_id, locked=False):
+    """Locked samples can be looked at, but nobody can log in as them."""
     dice = random.Random(7)
     today = clock.today()
     now = clock.now()
-    password = generate_password_hash(PASSWORD)
-    pin = generate_password_hash(PIN)
+    password = generate_password_hash(secrets.token_hex() if locked else PASSWORD)
+    pin = "" if locked else generate_password_hash(PIN)
     rates = [420, 350, 280, 300, 330, 310, 380]
     ids = []
     for (name, job, starts), rate in zip(PEOPLE, rates):

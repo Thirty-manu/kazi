@@ -24,7 +24,10 @@
     'url': url_for('auth.home', _external=True), 'inLanguage': ['en', 'sw']}|tojson }}</script>
 </head>
 {% macro action() %}
-{% if contact %}<a class="button go big" href="https://wa.me/{{ contact }}?text=Hello%2C%20I%20want%20to%20see%20how%20Kazi%20works." rel="noreferrer">Ask for a demo on WhatsApp</a>{% else %}<a class="button go big" href="{{ url_for('auth.login') }}">Log in to {{ app_name }}</a>{% endif %}
+<div class="actions">
+{% if signup_open %}<a class="button go big" href="{{ url_for('auth.signup') }}">Create an account</a>{% elif not contact %}<a class="button go big" href="{{ url_for('auth.login') }}">Log in to {{ app_name }}</a>{% endif %}
+{% if contact %}<a class="button big {{ 'ghost' if signup_open else 'go' }}" href="https://wa.me/{{ contact }}?text=Hello%2C%20I%20want%20to%20see%20how%20Kazi%20works." rel="noreferrer">Ask a question on WhatsApp</a>{% endif %}
+</div>
 {% endmacro %}
 <body class="front">
 <header>
@@ -87,7 +90,9 @@
   <section class="questions" id="questions">
     <h2>Questions from employers</h2>
     <dl>
-      <dt>Do all my employees need a smartphone?</dt>
+      {% if signup_open %}<dt>Can other businesses see my data?</dt>
+      <dd>No. Each business gets a separate database. The operator of {{ app_name }} maintains the server and can get access to it.</dd>
+      {% endif %}<dt>Do all my employees need a smartphone?</dt>
       <dd>No. A person can use a PIN on the door screen. After you connect a short code, a person can also use USSD on a basic phone.</dd>
       <dt>Does {{ app_name }} calculate PAYE and other deductions?</dt>
       <dd>No. {{ app_name }} calculates gross pay. You or your accountant must calculate PAYE, SHIF, NSSF and the housing levy.</dd>

@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% from "_bits.html" import token with context %}
+{% block title %}Create an account{% endblock %}{% block layout %}narrow{% endblock %}
+{% block search %}<meta name="description" content="Create a Kazi account for your business and see the attendance of your team.">{% endblock %}
+{% block content %}
+<h1>Create an account for your business</h1>
+<p>You get your own {{ app_name }}, and other businesses cannot see it. After that, you can add your employees.</p>
+<form method="post" class="stack">{{ token() }}
+  <label>Business name <input name="company" value="{{ request.form.company }}" required maxlength="80" autocomplete="organization"></label>
+  <label>Your name <input name="name" value="{{ request.form.name }}" required maxlength="80" autocomplete="name"></label>
+  <label>Email <input type="email" name="email" value="{{ request.form.email }}" required maxlength="120" autocomplete="username"></label>
+  <label>Password <input type="password" name="password" required minlength="8" autocomplete="new-password"><small>Use 8 characters or more.</small></label>
+  <label class="check"><input type="checkbox" name="sample" checked> <span>Add seven sample employees, so that I can try each page. I can remove them later.</span></label>
+  <label class="hidden" aria-hidden="true">Website <input name="website" tabindex="-1" autocomplete="off"></label>
+  <button class="big">Create account</button>
+</form>
+<p class="quiet">{{ app_name }} is new and in a trial. Keep your own copy of important records. <a href="{{ url_for('auth.privacy') }}">Read about privacy</a></p>
+<p>If you are an employee, do not create an account here. Ask your admin to add you.</p>
+<p><a href="{{ url_for('auth.login') }}">Log in to an account that you have</a></p>
+{% endblock %}

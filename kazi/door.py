@@ -10,13 +10,13 @@ import re
 import time
 
 import segno
-from flask import (Blueprint, Response, abort, flash, g, redirect,
+from flask import (Blueprint, Response, abort, current_app, flash, g, redirect,
                    render_template, request, session, url_for)
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from . import attendance, clock, limit
+from . import attendance, clock, companies, limit
 from .attendance import Problem
-from .db import all_rows, get_db, one, secret_setting, setting
+from .db import all_rows, get_db, one, secret_setting, setting, use
 
 bp = Blueprint("door", __name__)
 
@@ -34,7 +34,8 @@ def _step():
 
 
 def link_code(step=None):
-    return _digest(_step() if step is None else step)[:20]
+    code = _digest(_step() if step is None else step)[:20]
+    return f"{g.company}.{code}" if current_app.config["ONLINE"] else code
 
 
 def digits(step=None):
@@ -49,10 +50,29 @@ def matches(given, maker):
 
 def must_scan(user):
     return (setting("door_on") == "1" and user["works_at"] == "site"
-            and session.get("door_until", 0) < time.time())
+            and (session.get("door_until", 0) < time.time()
+                 or session.get("door_company", companies.FIRST) != g.company))
+
+
+def let_through():
+    session["door_until"] = time.time() + PASS_LASTS
+    session["door_company"] = g.company
+    flash("The door code is correct.")
+
+
+def find_company(text):
+    """Private links and door codes start with the number of their business."""
+    if not current_app.config["ONLINE"]:
+        return
+    number, dot, _ = text.partition(".")
+    company = companies.FIRST if not dot else int(number) if number.isdecimal() and len(number) < 10 else 0
+    if not companies.exists(company):
+        abort(404)
+    use(company)
 
 
 def check_key(key, name):
+    find_company(key)
     if not hmac.compare_digest(key.encode(), secret_setting(name).encode()):
         abort(404)
 
@@ -79,11 +99,11 @@ def picture(key):
 
 @bp.get("/d/<code>")
 def scan(code):
+    find_company(code)
     if not matches(code, link_code):
         flash("This code is old. Scan the code at the door again.", "error")
         return redirect(url_for("auth.login"))
-    session["door_until"] = time.time() + PASS_LASTS
-    flash("The door code is correct.")
+    let_through()
     return redirect(url_for("auth.login"))
 
 
@@ -91,13 +111,12 @@ def scan(code):
 def type_code():
     if g.user is None:
         return redirect(url_for("auth.login"))
-    key = ("door", g.user["id"])
+    key = ("door", g.company, g.user["id"])
     if limit.reached(key):
         flash("The code was wrong too many times. Wait five minutes, then try again.", "error")
     elif matches(request.form.get("code", "").replace(" ", ""), digits):
         limit.clear(key)
-        session["door_until"] = time.time() + PASS_LASTS
-        flash("The door code is correct.")
+        let_through()
     else:
         limit.miss(key)
         flash("This is not the code that the door screen shows now.", "error")
@@ -105,7 +124,7 @@ def type_code():
 
 
 def right_pin(person, pin):
-    key = ("pin", person["id"] if person else 0)
+    key = ("pin", g.company, person["id"] if person else 0)
     if limit.reached(key):
         raise Problem("The PIN was wrong too many times. Wait five minutes, then try again.")
     ok = check_password_hash(person["pin_hash"] if person and person["pin_hash"] else NO_PIN, pin)
